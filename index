@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FocusFlow</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: #f5f5f7;
+    color: #222;
+}
+
+.container {
+    max-width: 750px;
+    margin: 70px auto;
+    padding: 25px;
+}
+
+h1 {
+    font-size: 38px;
+    margin-bottom: 5px;
+}
+
+.subtitle {
+    color: #888;
+    margin-bottom: 35px;
+}
+
+.card {
+    background: white;
+    padding: 25px;
+    border-radius: 18px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+}
+
+.progress {
+    height: 9px;
+    background: #eee;
+    border-radius: 20px;
+    margin: 15px 0 25px;
+    overflow: hidden;
+}
+
+.progress-bar {
+    height: 100%;
+    width: 0%;
+    background: #222;
+    transition: 0.3s;
+}
+
+.input-area {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+input, select, button {
+    padding: 13px;
+    border-radius: 10px;
+    border: 1px solid #ddd;
+    font-size: 14px;
+}
+
+input {
+    flex: 1;
+    min-width: 0;
+}
+
+button {
+    background: #222;
+    color: white;
+    cursor: pointer;
+    border: none;
+}
+
+button:hover {
+    opacity: 0.8;
+}
+
+.task {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 5px;
+    border-bottom: 1px solid #eee;
+    gap: 10px;
+}
+
+.task.completed span {
+    text-decoration: line-through;
+    color: #aaa;
+}
+
+.task-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.priority {
+    font-size: 11px;
+    color: #888;
+}
+
+.delete {
+    background: transparent;
+    color: #999;
+    font-size: 18px;
+}
+
+.stats {
+    display: flex;
+    justify-content: space-between;
+    color: #888;
+    font-size: 13px;
+    margin-top: 20px;
+}
+
+@media(max-width: 550px) {
+    .container {
+        margin: 20px auto;
+    }
+
+    .input-area {
+        flex-wrap: wrap;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>FocusFlow.</h1>
+    <p class="subtitle">A little progress every day.</p>
+
+    <div class="card">
+
+        <h2>Today's progress</h2>
+
+        <div class="progress">
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
+
+        <div class="input-area">
+
+            <input
+                type="text"
+                id="taskInput"
+                placeholder="What needs to get done?"
+            >
+
+            <select id="priority">
+                <option value="Low">Low</option>
+                <option value="Medium">Medium</option>
+                <option value="High">High</option>
+            </select>
+
+            <button onclick="addTask()">Add</button>
+
+        </div>
+
+        <div id="taskList"></div>
+
+        <div class="stats">
+            <span id="total">0 tasks</span>
+            <span id="completed">0 completed</span>
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+
+function save() {
+    localStorage.setItem("tasks", JSON.stringify(tasks));
+}
+
+function addTask() {
+
+    const input = document.getElementById("taskInput");
+    const text = input.value.trim();
+
+    if (!text) return;
+
+    tasks.push({
+        id: Date.now(),
+        text: text,
+        priority: document.getElementById("priority").value,
+        done: false
+    });
+
+    input.value = "";
+
+    save();
+    render();
+}
+
+function toggleTask(id) {
+
+    tasks = tasks.map(task =>
+        task.id === id
+        ? {...task, done: !task.done}
+        : task
+    );
+
+    save();
+    render();
+}
+
+function deleteTask(id) {
+
+    tasks = tasks.filter(task => task.id !== id);
+
+    save();
+    render();
+}
+
+function render() {
+
+    const list = document.getElementById("taskList");
+
+    list.innerHTML = "";
+
+    tasks.forEach(task => {
+
+        const div = document.createElement("div");
+
+        div.className = "task" + (task.done ? " completed" : "");
+
+        const info = document.createElement("div");
+        info.className = "task-info";
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = task.done;
+        checkbox.addEventListener("change", () => toggleTask(task.id));
+
+        const textContainer = document.createElement("div");
+
+        const title = document.createElement("span");
+        title.textContent = task.text;
+
+        const priority = document.createElement("div");
+        priority.className = "priority";
+        priority.textContent = task.priority + " priority";
+
+        textContainer.append(title, priority);
+        info.append(checkbox, textContainer);
+
+        const remove = document.createElement("button");
+        remove.className = "delete";
+        remove.textContent = "×";
+        remove.addEventListener("click", () => deleteTask(task.id));
+
+        div.append(info, remove);
+        list.appendChild(div);
+
+    });
+
+    const done = tasks.filter(task => task.done).length;
+
+    document.getElementById("total").textContent =
+        tasks.length + " tasks";
+
+    document.getElementById("completed").textContent =
+        done + " completed";
+
+    const percentage = tasks.length
+        ? (done / tasks.length) * 100
+        : 0;
+
+    document.getElementById("progressBar").style.width =
+        percentage + "%";
+}
+
+document.getElementById("taskInput")
+    .addEventListener("keydown", event => {
+        if (event.key === "Enter") addTask();
+    });
+
+render();
+
+</script>
+
+</body>
+</html>
